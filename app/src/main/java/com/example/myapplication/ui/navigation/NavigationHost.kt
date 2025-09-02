@@ -1,84 +1,129 @@
 package com.example.myapplication.ui.navigation
 
 
-
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.myapplication.ui.screens.*
-import com.example.myapplication.viewmodel.AuthViewModel
-import com.example.myapplication.viewmodel.MealPlannerViewModel
+import androidx.navigation.compose.rememberNavController
+import com.example.myapplication.ui.screens.auth.LoginScreen
+import com.example.myapplication.ui.screens.auth.SignUpScreen
+import com.example.myapplication.ui.screens.main.HomeScreen
+import com.example.myapplication.ui.screens.main.MealPlannerScreen
+import com.example.myapplication.ui.screens.main.RecipeListScreen
+import com.example.myapplication.ui.screens.main.RecipeDetailScreen
+import com.example.myapplication.ui.screens.profile.ProfileScreen
+import com.example.myapplication.ui.screens.chat.ChatBotScreen
 
 @Composable
 fun NavigationHost(
-    navController: NavHostController,
-    authViewModel: AuthViewModel,
-    mealPlannerViewModel: MealPlannerViewModel
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController()
 ) {
-    val isLoggedIn by authViewModel.isLoggedIn.collectAsState()
-    val isSetupCompleted by authViewModel.isSetupCompleted.collectAsState()
-
-    val startDestination = when {
-        !isLoggedIn -> "login"
-        !isSetupCompleted -> "initial_setup"
-        else -> "meal_planner"
-    }
-
     NavHost(
         navController = navController,
-        startDestination = startDestination
+        startDestination = Screen.Home.route,
+        modifier = modifier
     ) {
-        composable("signup") {
-            SignUpScreen(
-                onNavigateToLogin = { navController.navigate("login") },
-                onSignUpSuccess = { navController.navigate("initial_setup") },
-                authViewModel = authViewModel
-            )
-        }
-
-        composable("login") {
+        // Auth screens
+        composable(Screen.Login.route) {
             LoginScreen(
-                onNavigateToSignUp = { navController.navigate("signup") },
-                onLoginSuccess = {
-                    if (isSetupCompleted) {
-                        navController.navigate("meal_planner")
-                    } else {
-                        navController.navigate("initial_setup")
-                    }
+                onNavigateToSignUp = {
+                    navController.navigate(Screen.SignUp.route)
                 },
-                authViewModel = authViewModel
+                onNavigateToHome = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                }
             )
         }
 
-        composable("initial_setup") {
-            InitialSetupScreen(
-                onSetupComplete = { navController.navigate("meal_planner") },
-                authViewModel = authViewModel
+        composable(Screen.SignUp.route) {
+            SignUpScreen(
+                onNavigateToLogin = {
+                    navController.navigateUp()
+                },
+                onNavigateToHome = {
+                    navController.navigate(Screen.Home.route) {
+                        popUpTo(Screen.SignUp.route) { inclusive = true }
+                    }
+                }
             )
         }
 
-        composable("meal_planner") {
+        // Main screens
+        composable(Screen.Home.route) {
+            HomeScreen(
+                onNavigateToMealPlanner = {
+                    navController.navigate(Screen.MealPlanner.route)
+                },
+                onNavigateToRecipes = {
+                    navController.navigate(Screen.RecipeList.route)
+                },
+                onNavigateToProfile = {
+                    navController.navigate(Screen.Profile.route)
+                },
+                onNavigateToChat = {
+                    navController.navigate(Screen.Chat.route)
+                }
+            )
+        }
+
+        composable(Screen.MealPlanner.route) {
             MealPlannerScreen(
-                onNavigateToSettings = { navController.navigate("settings") },
-                onNavigateToChatBot = { navController.navigate("chatbot") },
-                onLogout = { navController.navigate("login") },
-                authViewModel = authViewModel,
-                mealPlannerViewModel = mealPlannerViewModel
+                onNavigateBack = {
+                    navController.navigateUp()
+                },
+                onNavigateToRecipeDetail = { recipeId ->
+                    navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
+                }
             )
         }
 
-        composable("settings") {
-            SettingsScreen(
-                onNavigateBack = { navController.popBackStack() }
+        composable(Screen.RecipeList.route) {
+            RecipeListScreen(
+                onNavigateBack = {
+                    navController.navigateUp()
+                },
+                onNavigateToRecipeDetail = { recipeId ->
+                    navController.navigate(Screen.RecipeDetail.createRoute(recipeId))
+                }
             )
         }
 
-        composable("chatbot") {
+        composable(
+            route = Screen.RecipeDetail.route,
+            arguments = Screen.RecipeDetail.arguments
+        ) { backStackEntry ->
+            val recipeId = backStackEntry.arguments?.getString("recipeId") ?: ""
+            RecipeDetailScreen(
+                recipeId = recipeId,
+                onNavigateBack = {
+                    navController.navigateUp()
+                }
+            )
+        }
+
+        composable(Screen.Profile.route) {
+            ProfileScreen(
+                onNavigateBack = {
+                    navController.navigateUp()
+                },
+                onNavigateToLogin = {
+                    navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Home.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(Screen.Chat.route) {
             ChatBotScreen(
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = {
+                    navController.navigateUp()
+                }
             )
         }
     }

@@ -3,37 +3,42 @@ package com.example.myapplication
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.tooling.preview.Preview
+import dagger.hilt.android.AndroidEntryPoint
 import com.example.myapplication.ui.navigation.NavigationHost
-import com.example.myapplication.ui.theme.MealPlannerAppTheme
-import com.example.myapplication.viewmodel.AuthViewModel
-import com.example.myapplication.viewmodel.MealPlannerViewModel
+import com.example.myapplication.ui.theme.Theme
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        val authViewModel = AuthViewModel(this)
-        val mealPlannerViewModel = MealPlannerViewModel()
-
+        enableEdgeToEdge()
         setContent {
-            MealPlannerAppTheme {
+            MaterialTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val navController = rememberNavController()
-                    NavigationHost(
-                        navController = navController,
-                        authViewModel = authViewModel,
-                        mealPlannerViewModel = mealPlannerViewModel
-                    )
+                    NavigationHost()
                 }
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun DefaultPreview() {
+    MaterialTheme {
+        Text("Meal Planner App")
     }
 }

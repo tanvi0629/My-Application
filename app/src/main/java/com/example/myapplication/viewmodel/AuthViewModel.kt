@@ -1,86 +1,183 @@
 package com.example.myapplication.viewmodel
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.myapplication.data.DatabaseHelper
-import com.example.myapplication.data.User
-import com.example.myapplication.utils.SharedPrefsHelper
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import com.example.myapplication.data.model.User
+import com.example.myapplication.data.repository.AuthRepository
+import com.google.firebase.auth.FirebaseUser
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
-import java.util.*
+import javax.inject.Inject
 
-class AuthViewModel(private val context: Context) : ViewModel() {
+@HiltViewModel
+class AuthViewModel @Inject constructor(
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
-    private val databaseHelper = DatabaseHelper(context)
-    private val sharedPrefsHelper = SharedPrefsHelper(context)
+    private val _uiState = MutableStateFlow(AuthUiState())
+    val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
-    private val _authState = MutableStateFlow<AuthState>(AuthState.Initial)
-    val authState: StateFlow<AuthState> = _authState.asStateFlow()
+    val authState: Flow<FirebaseUser?> = authRepository.authStateFlow
 
-    private val _isLoggedIn = MutableStateFlow(sharedPrefsHelper.isLoggedIn())
-    val isLoggedIn: StateFlow<Boolean> = _isLoggedIn.asStateFlow()
+    fun signInWithEmail(email: String, password: String) {
+        if (!validateInput(email, password)) return
 
-    private val _isSetupCompleted = MutableStateFlow(sharedPrefsHelper.isSetupCompleted())
-    val isSetupCompleted: StateFlow<Boolean> = _isSetupCompleted.asStateFlow()
-
-    fun signUp(userId: String, password: String, email: String, name: String) {
         viewModelScope.launch {
-            _authState.value = AuthState.Loading
+            _uiState.update { it.copy(isLoading = true, error = null) }
 
-            val user = User(
-                userId = userId,
-                email = email,
-                name = name
+            authRepository.signInWithEmail(email, password).fold(
+                onSuccess = { user ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isSuccess = true,
+                            currentUser = user
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            error = error.message ?: "Sign in failed"
+                        )
+                    }
+                }
             )
-
-            if (databaseHelper.insertUser(user, password)) {
-                sharedPrefsHelper.saveUserSession(user)
-                _isLoggedIn.value = true
-                _authState.value = AuthState.Success("Sign up successful!")
-            } else {
-                _authState.value = AuthState.Error("Sign up failed. Please try again.")
-            }
         }
     }
 
-    fun login(email: String, password: String) {
+    fun signUpWithEmail(email: String, password: String, displayName: String) {
+        if (!validateInput(email, password, displayName)) return
+
         viewModelScope.launch {
-            _authState.value = AuthState.Loading
+            _uiState.update { it.copy(isLoading = true, error = null) }
 
-            val user = databaseHelper.validateUser(email, password)
-            if (user != null) {
-                sharedPrefsHelper.saveUserSession(user)
-                _isLoggedIn.value = true
-                _isSetupCompleted.value = sharedPrefsHelper.isSetupCompleted()
-                _authState.value = AuthState.Success("Login successful!")
-            } else {
-                _authState.value = AuthState.Error("Invalid credentials")
-            }
+            authRepository.signUpWithEmail(email, password, displayName).fold(
+                onSuccess = { user ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isSuccess = true,
+                            currentUser = user
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            error = error.message ?: "Sign up failed"
+                        )
+                    }
+                }
+            )
         }
     }
 
-    fun logout() {
-        sharedPrefsHelper.clearSession()
-        _isLoggedIn.value = false
-        _isSetupCompleted.value = false
+    fun signInWithGoogle(idToken: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+
+            authRepository.signInWithGoogle(idToken).fold(
+                onSuccess = { user ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            isSuccess = true,
+                            currentUser = user
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            error = error.message ?: "Google sign in failed"
+                        )
+                    }
+                }
+            )
+        }
     }
 
-    fun completeSetup() {
-        sharedPrefsHelper.setSetupCompleted(true)
-        _isSetupCompleted.value = true
+    fun sendPasswordResetEmail(email: String) {
+        if (email.isBlank()) {
+            _uiState.update { it.copy(error = "Please enter your email") }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, error = null) }
+
+            authRepository.sendPasswordResetEmail(email).fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            message = "Password reset email sent"
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            error = error.message ?: "Failed to send reset email"
+                        )
+                    }
+                }
+            )
+        }
     }
 
-    fun clearAuthState() {
-        _authState.value = AuthState.Initial
+    fun signOut() {
+        viewModelScope.launch {
+            authRepository.signOut()
+            _uiState.update { AuthUiState() }
+        }
     }
 
-    sealed class AuthState {
-        object Initial : AuthState()
-        object Loading : AuthState()
-        data class Success(val message: String) : AuthState()
-        data class Error(val message: String) : AuthState()
+    private fun validateInput(email: String, password: String, displayName: String = ""): Boolean {
+        return when {
+            email.isBlank() -> {
+                _uiState.update { it.copy(error = "Email is required") }
+                false
+            }
+            !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() -> {
+                _uiState.update { it.copy(error = "Invalid email format") }
+                false
+            }
+            password.isBlank() -> {
+                _uiState.update { it.copy(error = "Password is required") }
+                false
+            }
+            password.length < 6 -> {
+                _uiState.update { it.copy(error = "Password must be at least 6 characters") }
+                false
+            }
+            displayName.isNotEmpty() && displayName.isBlank() -> {
+                _uiState.update { it.copy(error = "Display name is required") }
+                false
+            }
+            else -> true
+        }
+    }
+
+    fun clearError() {
+        _uiState.update { it.copy(error = null, message = null) }
+    }
+
+    fun clearSuccess() {
+        _uiState.update { it.copy(isSuccess = false) }
     }
 }
+
+data class AuthUiState(
+    val isLoading: Boolean = false,
+    val isSuccess: Boolean = false,
+    val error: String? = null,
+    val message: String? = null,
+    val currentUser: User? = null
+)

@@ -2,42 +2,48 @@ package com.example.myapplication.utils
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.example.myapplication.data.User
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class SharedPrefsHelper(context: Context) {
-    private val sharedPrefs: SharedPreferences = context.getSharedPreferences("MealPlannerPrefs", Context.MODE_PRIVATE)
-
+@Singleton
+class SharedPrefsHelper @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
     companion object {
-        const val KEY_IS_LOGGED_IN = "is_logged_in"
-        const val KEY_USER_ID = "user_id"
-        const val KEY_USER_EMAIL = "user_email"
-        const val KEY_USER_NAME = "user_name"
-        const val KEY_SETUP_COMPLETED = "setup_completed"
+        private const val PREF_NAME = "meal_planner_prefs"
+        private const val KEY_USER_ID = "user_id"
+        private const val KEY_FIRST_TIME = "first_time"
+        private const val KEY_THEME_MODE = "theme_mode"
     }
 
-    fun saveUserSession(user: User) {
-        sharedPrefs.edit().apply {
-            putBoolean(KEY_IS_LOGGED_IN, true)
-            putString(KEY_USER_ID, user.userId)
-            putString(KEY_USER_EMAIL, user.email)
-            putString(KEY_USER_NAME, user.name)
-            apply()
-        }
+    private val sharedPrefs: SharedPreferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+
+    fun saveUserId(userId: String) {
+        sharedPrefs.edit().putString(KEY_USER_ID, userId).apply()
     }
 
-    fun isLoggedIn(): Boolean = sharedPrefs.getBoolean(KEY_IS_LOGGED_IN, false)
-
-    fun getCurrentUserId(): String = sharedPrefs.getString(KEY_USER_ID, "") ?: ""
-
-    fun getCurrentUserName(): String = sharedPrefs.getString(KEY_USER_NAME, "") ?: ""
-
-    fun setSetupCompleted(completed: Boolean) {
-        sharedPrefs.edit().putBoolean(KEY_SETUP_COMPLETED, completed).apply()
+    fun getUserId(): String? {
+        return sharedPrefs.getString(KEY_USER_ID, null)
     }
 
-    fun isSetupCompleted(): Boolean = sharedPrefs.getBoolean(KEY_SETUP_COMPLETED, false)
+    fun setFirstTime(isFirstTime: Boolean) {
+        sharedPrefs.edit().putBoolean(KEY_FIRST_TIME, isFirstTime).apply()
+    }
 
-    fun clearSession() {
+    fun isFirstTime(): Boolean {
+        return sharedPrefs.getBoolean(KEY_FIRST_TIME, true)
+    }
+
+    fun setThemeMode(themeMode: String) {
+        sharedPrefs.edit().putString(KEY_THEME_MODE, themeMode).apply()
+    }
+
+    fun getThemeMode(): String {
+        return sharedPrefs.getString(KEY_THEME_MODE, "system") ?: "system"
+    }
+
+    fun clearAll() {
         sharedPrefs.edit().clear().apply()
     }
 }
