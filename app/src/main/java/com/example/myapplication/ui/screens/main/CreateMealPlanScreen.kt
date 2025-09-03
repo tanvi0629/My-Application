@@ -10,7 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.data.model.MealPlan
 import com.example.myapplication.viewmodel.AuthViewModel
 import com.example.myapplication.viewmodel.MealPlannerViewModel
@@ -21,23 +21,18 @@ import java.util.*
 @Composable
 fun CreateMealPlanScreen(
     onNavigateBack: () -> Unit,
-    authViewModel: AuthViewModel = hiltViewModel(),
-    mealPlannerViewModel: MealPlannerViewModel = hiltViewModel()
+    authViewModel: AuthViewModel = viewModel(),
+    mealPlannerViewModel: MealPlannerViewModel = viewModel()
 ) {
     var planName by remember { mutableStateOf("") }
     var startDate by remember { mutableStateOf(System.currentTimeMillis()) }
     var endDate by remember { mutableStateOf(System.currentTimeMillis() + 7 * 24 * 60 * 60 * 1000L) }
 
-    val currentUser by authViewModel.currentUser.collectAsState()
+    val currentUser by authViewModel.uiState.collectAsState()
     val uiState by mealPlannerViewModel.uiState.collectAsState()
     val context = LocalContext.current
 
-    LaunchedEffect(uiState.isCreated) {
-        if (uiState.isCreated) {
-            mealPlannerViewModel.clearState()
-            onNavigateBack()
-        }
-    }
+
 
     Scaffold(
         topBar = {
@@ -89,8 +84,7 @@ fun CreateMealPlanScreen(
                     onClick = {
                         currentUser?.let { user ->
                             val mealPlan = MealPlan(
-                                userId = user.id,
-                                name = planName,
+                                userId =user.currentUser.toString(),
                                 startDate = startDate,
                                 endDate = endDate
                             )

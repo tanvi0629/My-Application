@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import dagger.hilt.android.AndroidEntryPoint
 import com.example.myapplication.ui.navigation.NavigationHost
-import com.example.myapplication.ui.theme.Theme
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {

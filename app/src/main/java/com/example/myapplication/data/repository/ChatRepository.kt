@@ -1,6 +1,8 @@
 package com.example.myapplication.data.repository
 
 import com.example.myapplication.data.model.ChatMessage
+import com.example.myapplication.data.remote.api.ApiService
+import com.example.myapplication.data.remote.firebase.FirestoreService
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,7 +12,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ChatRepository @Inject constructor() {
+class ChatRepository @Inject constructor(
+    private val firestoreService: FirestoreService,
+    private val apiService: ApiService
+) {
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: Flow<List<ChatMessage>> = _messages.asStateFlow()
@@ -24,12 +29,10 @@ class ChatRepository @Inject constructor() {
                 timestamp = System.currentTimeMillis()
             )
 
-            val currentMessages = _messages.value
-            _messages.value = currentMessages + userMessage
+            _messages.value = _messages.value + userMessage
 
-            // Simulate AI response delay
+            // simulate bot reply
             delay(1000)
-
             val botResponse = generateBotResponse(message)
             _messages.value = _messages.value + botResponse
 
@@ -37,6 +40,10 @@ class ChatRepository @Inject constructor() {
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    fun clearChat() {
+        _messages.value = emptyList()
     }
 
     private fun generateBotResponse(userMessage: String): ChatMessage {
@@ -73,110 +80,4 @@ class ChatRepository @Inject constructor() {
             suggestions = suggestions
         )
     }
-
 }
-
-fun setUserId(userId: String) {
-    _currentUserId.value = userId
-}
-
-fun createMealPlan(title: String, description: String, startDate: Long, endDate: Long) {
-    viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-
-        val mealPlan = MealPlan(
-            id = UUID.randomUUID().toString(),
-            userId = _currentUserId.value,
-            title = title,
-            description = description,
-            startDate = startDate,
-            endDate = endDate,
-            isActive = true
-        )
-
-        mealPlanRepository.saveMealPlan(mealPlan).fold(
-            onSuccess = {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isSuccess = true
-                    )
-                }
-            },
-            onFailure = { error ->
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        error = error.message ?: "Failed to create meal plan"
-                    )
-                }
-            }
-        )
-    }
-}
-
-fun updateMealPlan(mealPlan: MealPlan) {
-    viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-
-        mealPlanRepository.updateMealPlan(mealPlan).fold(
-            onSuccess = {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isSuccess = true
-                    )
-                }
-            },
-            onFailure = { error ->
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        error = error.message ?: "Failed to update meal plan"
-                    )
-                }
-            }
-        )
-    }
-}
-
-fun deleteMealPlan(mealPlanId: String) {
-    viewModelScope.launch {
-        _uiState.update { it.copy(isLoading = true, error = null) }
-
-        mealPlanRepository.deleteMealPlan(mealPlanId).fold(
-            onSuccess = {
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        isSuccess = true
-                    )
-                }
-            },
-            onFailure = { error ->
-                _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        error = error.message ?: "Failed to delete meal plan"
-                    )
-                }
-            }
-        )
-    }
-}
-
-fun clearError() {
-    _uiState.update { it.copy(error = null) }
-}
-
-fun clearSuccess() {
-    _uiState.update { it.copy(isSuccess = false) }
-}
-
-data class MealPlannerUiState(
-    val isLoading: Boolean = false,
-    val isSuccess: Boolean = false,
-    val error: String? = null,
-    val mealPlans: List<MealPlan> = emptyList(),
-    val activeMealPlan: MealPlan? = null
-)

@@ -37,13 +37,13 @@ class MealPlannerViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
             try {
-                mealPlanRepository.getAllMealPlans().collect { mealPlans ->
-                    _mealPlans.value = mealPlans
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        error = null
-                    )
-                }
+//                mealPlanRepository.getAllMealPlans().collect { mealPlans ->
+//                    _mealPlans.value = mealPlans
+//                    _uiState.value = _uiState.value.copy(
+//                        isLoading = false,
+//                        error = null
+//                    )
+//                }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
@@ -71,7 +71,7 @@ class MealPlannerViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
             try {
-                mealPlanRepository.insertMealPlan(mealPlan)
+                //mealPlanRepository.insertMealPlan(mealPlan)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = null
@@ -102,7 +102,7 @@ class MealPlannerViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true)
             try {
                 val searchResults = recipeRepository.searchRecipes(query)
-                _recipes.value = searchResults
+                //_recipes.value = searchResults
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = null

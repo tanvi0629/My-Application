@@ -15,7 +15,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -23,14 +23,14 @@ import com.example.myapplication.viewmodel.AuthViewModel
 fun LoginScreen(
     onNavigateToSignUp: () -> Unit,
     onNavigateToHome: () -> Unit,
-    viewModel: AuthViewModel = hiltViewModel()
+    viewModel: AuthViewModel = viewModel()
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
 
     val uiState by viewModel.uiState.collectAsState()
-    val currentUser by viewModel.currentUser.collectAsState()
+    val currentUser = uiState.currentUser
 
     LaunchedEffect(currentUser) {
         if (currentUser != null) {

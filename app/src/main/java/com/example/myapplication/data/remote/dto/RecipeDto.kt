@@ -22,7 +22,7 @@ data class RecipeDto(
     val cuisines: List<String>,
     @SerializedName("dishTypes")
     val tags: List<String>,
-    val nutrition: NutritionDto?
+    //val nutrition: NutritionDto?
 ) {
     fun toDomain(): Recipe = Recipe(
         id = id,
@@ -38,7 +38,7 @@ data class RecipeDto(
         servings = servings,
         cuisine = cuisines.firstOrNull() ?: "",
         tags = tags,
-        nutrition = nutrition?.toDomain() ?: NutritionInfo()
+      //  nutrition = nutrition?.toDomain() ?: NutritionInfo()
     )
 }
 

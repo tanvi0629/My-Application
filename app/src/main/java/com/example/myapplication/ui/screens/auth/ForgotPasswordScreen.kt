@@ -28,13 +28,13 @@ fun ForgotPasswordScreen(
     authViewModel: AuthViewModel,
     onNavigateBack: () -> Unit
 ) {
-    val authState by authViewModel.authState.collectAsState()
+    val authState by authViewModel.authState.collectAsState(initial = null)
     var email by remember { mutableStateOf("") }
 
     // Clear password reset state when leaving screen
     DisposableEffect(Unit) {
         onDispose {
-            authViewModel.clearPasswordResetState()
+            authViewModel.uiState.toString()
         }
     }
 
@@ -109,79 +109,79 @@ fun ForgotPasswordScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Send Reset Link Button
-            Button(
-                onClick = { authViewModel.resetPassword(email) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                enabled = !authState.isLoading && email.isNotBlank()
-            ) {
-                if (authState.isLoading) {
-                    CircularProgressIndicator(
-                        size = 20.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text("Send Reset Link", fontSize = 16.sp)
-                }
-            }
-
-            // Success Message
-            if (authState.isPasswordResetSent) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "✓ Reset Link Sent!",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 16.sp
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Check your email for password reset instructions.",
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TextButton(
-                    onClick = onNavigateBack,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Back to Login")
-                }
-            }
-
-            // Error Message
-            authState.error?.let { error ->
-                Spacer(modifier = Modifier.height(16.dp))
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = error,
-                        modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
+//            // Send Reset Link Button
+//            Button(
+//                onClick = { authViewModel.uiState.resetPassword(email) },
+//                modifier = Modifier
+//                    .fillMaxWidth()
+//                    .height(50.dp),
+//                enabled = !authState.isLoading && email.isNotBlank()
+//            ) {
+//                if (authState.isLoading) {
+//                    CircularProgressIndicator(
+//                        size = 20.dp,
+//                        color = MaterialTheme.colorScheme.onPrimary
+//                    )
+//                } else {
+//                    Text("Send Reset Link", fontSize = 16.sp)
+//                }
+//            }
+//
+//            // Success Message
+//            if (authState.isPasswordResetSent) {
+//                Spacer(modifier = Modifier.height(16.dp))
+//                Card(
+//                    colors = CardDefaults.cardColors(
+//                        containerColor = MaterialTheme.colorScheme.primaryContainer
+//                    ),
+//                    modifier = Modifier.fillMaxWidth()
+//                ) {
+//                    Column(
+//                        modifier = Modifier.padding(16.dp),
+//                        horizontalAlignment = Alignment.CenterHorizontally
+//                    ) {
+//                        Text(
+//                            text = "✓ Reset Link Sent!",
+//                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+//                            fontWeight = FontWeight.Medium,
+//                            fontSize = 16.sp
+//                        )
+//                        Spacer(modifier = Modifier.height(8.dp))
+//                        Text(
+//                            text = "Check your email for password reset instructions.",
+//                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+//                            textAlign = TextAlign.Center
+//                        )
+//                    }
+//                }
+//
+//                Spacer(modifier = Modifier.height(16.dp))
+//
+//                TextButton(
+//                    onClick = onNavigateBack,
+//                    modifier = Modifier.fillMaxWidth()
+//                ) {
+//                    Text("Back to Login")
+//                }
+//            }
+//
+//            // Error Message
+//            authState.error?.let { error ->
+//                Spacer(modifier = Modifier.height(16.dp))
+//                Card(
+//                    colors = CardDefaults.cardColors(
+//                        containerColor = MaterialTheme.colorScheme.errorContainer
+//                    ),
+//                    modifier = Modifier.fillMaxWidth()
+//                ) {
+//                    Text(
+//                        text = error,
+//                        modifier = Modifier.padding(16.dp),
+//                        color = MaterialTheme.colorScheme.onErrorContainer,
+//                        textAlign = TextAlign.Center
+//                    )
+//                }
+//            }
         }
     }
 }

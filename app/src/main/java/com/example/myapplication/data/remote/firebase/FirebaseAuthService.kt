@@ -1,7 +1,5 @@
 package com.example.myapplication.data.remote.firebase
 
-// FirebaseAuthService
-
 import com.google.android.gms.auth.api.signin.GoogleSignInClient
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -23,19 +21,17 @@ class FirebaseAuthService @Inject constructor(
         get() = auth.currentUser
 
     val authStateFlow: Flow<FirebaseUser?> = callbackFlow {
-        val authStateListener = FirebaseAuth.AuthStateListener { auth ->
-            trySend(auth.currentUser)
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            trySend(auth.currentUser).isSuccess
         }
-        auth.addAuthStateListener(authStateListener)
-        awaitClose { auth.removeAuthStateListener(authStateListener) }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
     }
 
     suspend fun signInWithEmail(email: String, password: String): Result<FirebaseUser> {
         return try {
             val result = auth.signInWithEmailAndPassword(email, password).await()
-            result.user?.let {
-                Result.success(it)
-            } ?: Result.failure(Exception("Sign in failed"))
+            result.user?.let { Result.success(it) } ?: Result.failure(Exception("Sign in failed"))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -44,9 +40,7 @@ class FirebaseAuthService @Inject constructor(
     suspend fun signUpWithEmail(email: String, password: String): Result<FirebaseUser> {
         return try {
             val result = auth.createUserWithEmailAndPassword(email, password).await()
-            result.user?.let {
-                Result.success(it)
-            } ?: Result.failure(Exception("Sign up failed"))
+            result.user?.let { Result.success(it) } ?: Result.failure(Exception("Sign up failed"))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -56,9 +50,7 @@ class FirebaseAuthService @Inject constructor(
         return try {
             val credential = GoogleAuthProvider.getCredential(idToken, null)
             val result = auth.signInWithCredential(credential).await()
-            result.user?.let {
-                Result.success(it)
-            } ?: Result.failure(Exception("Google sign in failed"))
+            result.user?.let { Result.success(it) } ?: Result.failure(Exception("Google sign in failed"))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -85,7 +77,7 @@ class FirebaseAuthService @Inject constructor(
 
     suspend fun deleteAccount(): Result<Unit> {
         return try {
-            currentUser?.delete()?.await()
+            currentUser?.delete()?.await() ?: return Result.failure(Exception("No user signed in"))
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

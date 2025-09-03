@@ -7,6 +7,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
+import com.example.myapplication.ui.screens.main.HomeScreen
 import com.example.myapplication.viewmodel.AuthViewModel
 
 @Composable
@@ -23,16 +24,7 @@ fun MainScreenWithBottomNav(
                 .padding(paddingValues)
         ) {
             HomeScreen(
-                authViewModel = authViewModel,
-                onNavigateToMealPlanner = {
-                    navController.navigate(Screen.MealPlanner.route)
-                },
-                onNavigateToRecipes = {
-                    navController.navigate(Screen.Recipes.route)
-                },
-                onNavigateToProfile = {
-                    navController.navigate(Screen.Profile.route)
-                }
+
             )
         }
     }

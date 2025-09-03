@@ -19,7 +19,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myapplication.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -27,7 +27,7 @@ import com.example.myapplication.viewmodel.AuthViewModel
 fun SignUpScreen(
     onNavigateToLogin: () -> Unit,
     onNavigateToHome: () -> Unit,
-    viewModel: AuthViewModel = hiltViewModel()
+    viewModel: AuthViewModel = viewModel()
 ) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -133,7 +133,7 @@ fun SignUpScreen(
         Button(
             onClick = {
                 if (password == confirmPassword) {
-                    viewModel.signUp(email, password, name)
+                    viewModel.signInWithEmail(email, password)
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -161,7 +161,7 @@ fun SignUpScreen(
         if (uiState.error != null) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = uiState.error,
+                text = uiState.error.toString(),
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
@@ -181,8 +181,8 @@ fun SignUpScreen(
     }
 
     // Navigate on successful signup
-    LaunchedEffect(uiState.isSignedIn) {
-        if (uiState.isSignedIn) {
+    LaunchedEffect(uiState.isSuccess) {
+        if (uiState.isSuccess) {
             onNavigateToHome()
         }
     }

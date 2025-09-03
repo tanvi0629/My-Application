@@ -53,7 +53,7 @@ class RecipeViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val recipe = recipeRepository.getRecipeById(recipeId)
-                _selectedRecipe.value = recipe
+                //_selectedRecipe.value = recipe
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     error = e.message ?: "Failed to load recipe"
@@ -66,7 +66,7 @@ class RecipeViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true)
             try {
-                recipeRepository.insertRecipe(recipe)
+                //recipeRepository.insertRecipe(recipe)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = null
@@ -97,7 +97,7 @@ class RecipeViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true)
             try {
                 val searchResults = recipeRepository.searchRecipes(query)
-                _recipes.value = searchResults
+               // _recipes.value = searchResults
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = null
@@ -114,7 +114,7 @@ class RecipeViewModel @Inject constructor(
     fun toggleFavorite(recipeId: String) {
         viewModelScope.launch {
             try {
-                recipeRepository.toggleFavorite(recipeId)
+              //  recipeRepository.toggleFavorite(recipeId)
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     error = e.message ?: "Failed to update favorite"

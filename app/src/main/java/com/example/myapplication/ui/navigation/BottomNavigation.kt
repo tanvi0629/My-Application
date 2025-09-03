@@ -46,8 +46,10 @@ fun BottomNavigation(navController: NavController) {
 
 sealed class BottomNavItem(val route: String, val icon: Int, val title: String) {
     object Home : BottomNavItem(Screen.Home.route, R.drawable.ic_home, "Home")
-    object MealPlanner : BottomNavItem(Screen.MealPlanner.route, R.drawable.ic_calendar, "Planner")
+    //change it
+    object MealPlanner : BottomNavItem(Screen.Home.route, R.drawable.ic_calender, "Planner")
     object Recipes : BottomNavItem(Screen.RecipeList.route, R.drawable.ic_food, "Recipes")
-    object Chat : BottomNavItem(Screen.ChatBot.route, R.drawable.ic_chat, "Chat")
+    //change it
+    object Chat : BottomNavItem(Screen.Home.route, R.drawable.ic_chat, "Chat")
     object Profile : BottomNavItem(Screen.Profile.route, R.drawable.ic_person, "Profile")
 }

@@ -13,47 +13,38 @@ import javax.inject.Singleton
 @Singleton
 class RecipeRepository @Inject constructor(
     private val recipeDao: RecipeDao,
-    private val apiService: ApiService,
-    private val firestoreService: FirestoreService
+    private val firestoreService: FirestoreService,
+    private val apiService: ApiService
 ) {
 
     companion object {
-        private const val API_KEY = "your_spoonacular_api_key" // Replace with actual API key
+        private const val API_KEY = "your_spoonacular_api_key" // Replace with your actual API key
     }
 
-    fun getAllRecipes(): Flow<List<Recipe>> {
-        return recipeDao.getAllRecipes()
-            .map { entities -> entities.map { it.toDomain() } }
-    }
+    // Local database flows
+    fun getAllRecipes(): Flow<List<Recipe>> =
+        recipeDao.getAllRecipes().map { entities -> entities.map { it.toDomain() } }
 
-    fun getRecipeById(recipeId: String): Flow<Recipe?> {
-        return recipeDao.getRecipeById(recipeId)
-            .map { it?.toDomain() }
-    }
+    fun getRecipeById(recipeId: String): Flow<Recipe?> =
+        recipeDao.getRecipeById(recipeId).map { it?.toDomain() }
 
-    fun getFavoriteRecipes(): Flow<List<Recipe>> {
-        return recipeDao.getFavoriteRecipes()
-            .map { entities -> entities.map { it.toDomain() } }
-    }
+    fun getFavoriteRecipes(): Flow<List<Recipe>> =
+        recipeDao.getFavoriteRecipes().map { entities -> entities.map { it.toDomain() } }
 
-    fun searchRecipes(query: String): Flow<List<Recipe>> {
-        return recipeDao.searchRecipes(query)
-            .map { entities -> entities.map { it.toDomain() } }
-    }
+    fun searchRecipes(query: String): Flow<List<Recipe>> =
+        recipeDao.searchRecipes(query).map { entities -> entities.map { it.toDomain() } }
 
+    // Remote API calls
     suspend fun searchRecipesOnline(query: String): Result<List<Recipe>> {
         return try {
             val response = apiService.searchRecipes(query, API_KEY)
             if (response.isSuccessful) {
                 val recipes = response.body()?.results?.map { it.toDomain() } ?: emptyList()
-
-                // Cache recipes locally
-                val entities = recipes.map { it.toEntity() }
-                recipeDao.insertRecipes(entities)
-
+                // Cache locally
+                recipeDao.insertRecipes(recipes.map { it.toEntity() })
                 Result.success(recipes)
             } else {
-                Result.failure(Exception("API request failed: ${response.code()}"))
+                Result.failure(Exception("API request failed with code ${response.code()}"))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -62,23 +53,20 @@ class RecipeRepository @Inject constructor(
 
     suspend fun getRandomRecipes(tags: String? = null): Result<List<Recipe>> {
         return try {
-            val response = apiService.getRandomRecipes(API_KEY, tags = tags)
+            val response = apiService.getRandomRecipes(API_KEY,)
             if (response.isSuccessful) {
                 val recipes = response.body()?.results?.map { it.toDomain() } ?: emptyList()
-
-                // Cache recipes locally
-                val entities = recipes.map { it.toEntity() }
-                recipeDao.insertRecipes(entities)
-
+                recipeDao.insertRecipes(recipes.map { it.toEntity() })
                 Result.success(recipes)
             } else {
-                Result.failure(Exception("API request failed: ${response.code()}"))
+                Result.failure(Exception("API request failed with code ${response.code()}"))
             }
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
+    // Firestore & local operations
     suspend fun saveRecipe(recipe: Recipe): Result<Unit> {
         return try {
             recipeDao.insertRecipe(recipe.toEntity())
@@ -102,7 +90,6 @@ class RecipeRepository @Inject constructor(
 
     suspend fun deleteRecipe(recipeId: String): Result<Unit> {
         return try {
-            recipeDao.getRecipeById(recipeId)
             firestoreService.deleteDocument("recipes", recipeId).fold(
                 onSuccess = { Result.success(Unit) },
                 onFailure = { Result.failure(it) }

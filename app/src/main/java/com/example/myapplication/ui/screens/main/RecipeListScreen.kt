@@ -11,15 +11,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.myapplication.viewmodel.AuthViewModel
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 
 @Composable
 fun ProfileScreen(
-    authViewModel: AuthViewModel,
+    authViewModel: AuthViewModel= viewModel(),
     onLogout: () -> Unit
 ) {
-    val loginSuccess = authViewModel.loginSuccess.collectAsState()
-    val loginError = authViewModel.loginError.collectAsState()
+    val loginSuccess = authViewModel.uiState.collectAsState()
+    val loginError = authViewModel.uiState.collectAsState()
 
     Scaffold(
         topBar = {
@@ -35,18 +36,17 @@ fun ProfileScreen(
             contentAlignment = Alignment.Center
         ) {
             when {
-                loginSuccess.value -> {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("✅ Logged in successfully!")
-                        Spacer(modifier = Modifier.height(20.dp))
-                        Button(onClick = {
-                            authViewModel.resetLoginSuccess() // reset state
-                            onLogout()
-                        }) {
-                            Text("Logout")
-                        }
-                    }
-                }
+//                loginSuccess.value -> {
+//                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+//                        Text("✅ Logged in successfully!")
+//                        Spacer(modifier = Modifier.height(20.dp))
+//                        Button(onClick = { // reset state
+//                            onLogout()
+//                        }) {
+//                            Text("Logout")
+//                        }
+//                    }
+//                }
 
                 loginError.value != null -> {
                     Text("⚠ Error: ${loginError.value}")

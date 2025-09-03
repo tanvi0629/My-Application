@@ -7,11 +7,7 @@ import com.example.myapplication.data.remote.api.ApiService
 import com.example.myapplication.data.remote.firebase.FirebaseAuthService
 import com.example.myapplication.data.remote.firebase.FirestoreService
 import com.example.myapplication.data.remote.firebase.StorageService
-import com.example.myapplication.data.repository.AuthRepository
-import com.example.myapplication.data.repository.ChatRepository
-import com.example.myapplication.data.repository.MealPlanRepository
-import com.example.myapplication.data.repository.RecipeRepository
-import com.example.myapplication.data.repository.UserRepository
+import com.example.myapplication.data.repository.*
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -28,19 +24,14 @@ object RepositoryModule {
         firebaseAuthService: FirebaseAuthService,
         firestoreService: FirestoreService,
         userDao: UserDao
-    ): AuthRepository {
-        return AuthRepository(firebaseAuthService, firestoreService, userDao)
-    }
+    ): AuthRepository = AuthRepository(firebaseAuthService, firestoreService, userDao)
 
     @Provides
     @Singleton
     fun provideMealPlanRepository(
         mealPlanDao: MealPlanDao,
-        firestoreService: FirestoreService,
-        apiService: ApiService
-    ): MealPlanRepository {
-        return MealPlanRepository(mealPlanDao, firestoreService, apiService)
-    }
+        firestoreService: FirestoreService
+    ): MealPlanRepository = MealPlanRepository(mealPlanDao, firestoreService)
 
     @Provides
     @Singleton
@@ -48,9 +39,7 @@ object RepositoryModule {
         recipeDao: RecipeDao,
         firestoreService: FirestoreService,
         apiService: ApiService
-    ): RecipeRepository {
-        return RecipeRepository(recipeDao, firestoreService, apiService)
-    }
+    ): RecipeRepository = RecipeRepository(recipeDao, firestoreService, apiService)
 
     @Provides
     @Singleton
@@ -58,16 +47,12 @@ object RepositoryModule {
         userDao: UserDao,
         firestoreService: FirestoreService,
         storageService: StorageService
-    ): UserRepository {
-        return UserRepository(userDao, firestoreService, storageService)
-    }
+    ): UserRepository = UserRepository(userDao, firestoreService)
 
     @Provides
     @Singleton
     fun provideChatRepository(
         firestoreService: FirestoreService,
         apiService: ApiService
-    ): ChatRepository {
-        return ChatRepository(firestoreService, apiService)
-    }
+    ): ChatRepository = ChatRepository(firestoreService, apiService)
 }

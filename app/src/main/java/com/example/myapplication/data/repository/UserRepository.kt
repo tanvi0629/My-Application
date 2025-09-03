@@ -1,6 +1,7 @@
 package com.example.myapplication.data.repository
 
 import com.example.myapplication.data.local.dao.UserDao
+import com.example.myapplication.data.local.entities.UserEntity
 import com.example.myapplication.data.local.entities.toEntity
 import com.example.myapplication.data.model.User
 import com.example.myapplication.data.remote.firebase.FirestoreService
@@ -16,12 +17,17 @@ class UserRepository @Inject constructor(
 ) {
 
     fun getUserById(userId: String): Flow<User?> {
-        return userDao.getUserById(userId).map { it?.toDomain() }
+        return userDao.getUserById(userId).map { entity ->
+            entity?.toDomain()
+        }
     }
 
     suspend fun updateUser(user: User): Result<Unit> {
         return try {
+            // Save locally
             userDao.updateUser(user.toEntity())
+
+            // Sync with Firestore
             firestoreService.saveDocument("users", user.id, user).fold(
                 onSuccess = { Result.success(Unit) },
                 onFailure = { Result.failure(it) }
@@ -35,14 +41,16 @@ class UserRepository @Inject constructor(
         return firestoreService.getDocument("users", userId, User::class.java)
             .fold(
                 onSuccess = { user ->
-                    user?.let {
+                    if (user != null) {
                         try {
-                            userDao.insertUser(it.toEntity())
+                            userDao.insertUser(user.toEntity())
                             Result.success(Unit)
                         } catch (e: Exception) {
                             Result.failure(e)
                         }
-                    } ?: Result.failure(Exception("User not found"))
+                    } else {
+                        Result.failure(Exception("User not found"))
+                    }
                 },
                 onFailure = { Result.failure(it) }
             )

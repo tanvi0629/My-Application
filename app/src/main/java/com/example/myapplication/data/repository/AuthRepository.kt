@@ -7,9 +7,9 @@ import com.example.myapplication.data.remote.firebase.FirebaseAuthService
 import com.example.myapplication.data.remote.firebase.FirestoreService
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.map
 
 @Singleton
 class AuthRepository @Inject constructor(
@@ -23,6 +23,7 @@ class AuthRepository @Inject constructor(
 
     val authStateFlow: Flow<FirebaseUser?> = authService.authStateFlow
 
+    // Sign in with email & password
     suspend fun signInWithEmail(email: String, password: String): Result<User> {
         return authService.signInWithEmail(email, password).fold(
             onSuccess = { firebaseUser ->
@@ -40,6 +41,7 @@ class AuthRepository @Inject constructor(
         )
     }
 
+    // Sign up with email & password
     suspend fun signUpWithEmail(
         email: String,
         password: String,
@@ -51,9 +53,8 @@ class AuthRepository @Inject constructor(
                     id = firebaseUser.uid,
                     email = firebaseUser.email ?: email,
                     displayName = displayName,
-                    photoUrl = firebaseUser.photoURL?.toString() ?: ""
+                    photoUrl = firebaseUser.photoUrl?.toString() ?: ""
                 )
-
                 saveUserProfile(user).fold(
                     onSuccess = {
                         userDao.insertUser(user.toEntity())
@@ -66,6 +67,7 @@ class AuthRepository @Inject constructor(
         )
     }
 
+    // Sign in with Google
     suspend fun signInWithGoogle(idToken: String): Result<User> {
         return authService.signInWithGoogle(idToken).fold(
             onSuccess = { firebaseUser ->
@@ -73,10 +75,8 @@ class AuthRepository @Inject constructor(
                     id = firebaseUser.uid,
                     email = firebaseUser.email ?: "",
                     displayName = firebaseUser.displayName ?: "",
-                    photoUrl = firebaseUser.photoURL?.toString() ?: ""
+                    photoUrl = firebaseUser.photoUrl?.toString() ?: ""
                 )
-
-                // Save or update user profile
                 saveUserProfile(user).fold(
                     onSuccess = {
                         userDao.insertUser(user.toEntity())
@@ -89,19 +89,21 @@ class AuthRepository @Inject constructor(
         )
     }
 
+    // Password reset
     suspend fun sendPasswordResetEmail(email: String): Result<Unit> {
         return authService.sendPasswordResetEmail(email)
     }
 
+    // Sign out
     suspend fun signOut(): Result<Unit> {
         return authService.signOut()
     }
 
+    // Delete account
     suspend fun deleteAccount(): Result<Unit> {
         return currentUser?.let { user ->
             authService.deleteAccount().fold(
                 onSuccess = {
-                    // Delete user data from Firestore and Room
                     firestoreService.deleteDocument("users", user.uid)
                     userDao.deleteUserById(user.uid)
                     Result.success(Unit)
@@ -111,15 +113,19 @@ class AuthRepository @Inject constructor(
         } ?: Result.failure(Exception("No user signed in"))
     }
 
+    // Get user profile from Firestore
     private suspend fun getUserProfile(userId: String): Result<User?> {
         return firestoreService.getDocument("users", userId, User::class.java)
     }
 
+    // Save user profile to Firestore
     private suspend fun saveUserProfile(user: User): Result<Unit> {
         return firestoreService.saveDocument("users", user.id, user)
     }
 
+    // Observe user profile changes as Flow
     fun getUserProfileFlow(userId: String): Flow<User?> {
         return firestoreService.getDocumentFlow("users", userId, User::class.java)
+            .map { it } // optional mapping if needed
     }
 }
